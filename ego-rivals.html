@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Ego Rivals Online</title>
+<style>
+body { margin:0; background:#111; color:white; text-align:center; font-family:sans-serif; }
+canvas { background:#0a3; display:block; margin:auto; }
+input,button { padding:10px; margin:5px; font-size:16px; }
+</style>
+</head>
+<body>
+
+<h2>Ego Rivals Online ⚽</h2>
+
+<div id="menu">
+<input id="roomInput" placeholder="Room Code">
+<button onclick="joinRoom()">Join Room</button>
+</div>
+
+<canvas id="game" width="400" height="600"></canvas>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAZ2ij84pmlTpFB03QjraDZ4BOLuwBx8h8",
+  authDomain: "ego-rivals.firebaseapp.com",
+  databaseURL: "https://ego-rivals-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ego-rivals",
+  storageBucket: "ego-rivals.firebasestorage.app",
+  messagingSenderId: "347258697790",
+  appId: "1:347258697790:web:7d41dd0b93d2ff52dab96f",
+  measurementId: "G-VJ57QJ0R3D"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+let room = "";
+let playerId = "p" + Math.floor(Math.random()*10000);
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = {x:200,y:500};
+let opponent = {x:200,y:100};
+let ball = {x:200,y:300};
+
+window.joinRoom = function(){
+  room = document.getElementById("roomInput").value;
+  if(!room) return alert("Nhập room code!");
+
+  document.getElementById("menu").style.display="none";
+
+  const roomRef = ref(db,"rooms/"+room);
+
+  update(roomRef,{
+    ["players/"+playerId]: player
+  });
+
+  onValue(roomRef,(snap)=>{
+    const data = snap.val();
+    if(!data) return;
+
+    for(let id in data.players){
+      if(id!==playerId){
+        opponent = data.players[id];
+      }
+    }
+
+    if(data.ball) ball = data.ball;
+  });
+
+  gameLoop();
+}
+
+document.addEventListener("touchmove",(e)=>{
+  player.x = e.touches[0].clientX;
+  update(ref(db,"rooms/"+room+"/players/"+playerId),player);
+});
+
+function gameLoop(){
+  ctx.clearRect(0,0,400,600);
+
+  ctx.fillStyle="blue";
+  ctx.fillRect(player.x-20,player.y-20,40,40);
+
+  ctx.fillStyle="red";
+  ctx.fillRect(opponent.x-20,opponent.y-20,40,40);
+
+  ctx.fillStyle="white";
+  ctx.beginPath();
+  ctx.arc(ball.x,ball.y,10,0,Math.PI*2);
+  ctx.fill();
+
+  requestAnimationFrame(gameLoop);
+}
+</script>
+
+</body>
+</html>
